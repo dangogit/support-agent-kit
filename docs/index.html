@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>סוכן תמיכה במייל בעברית · nCode</title>
+<meta name="description" content="סוכן Claude Code שעונה ללקוחות שלך בעברית - התקנה בפרומפט אחד">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700&family=Frank+Ruhl+Libre:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-soft: #fafaf9;
+    --ink: #0c0a09;
+    --ink-soft: #525252;
+    --ink-mute: #8a8a8a;
+    --line: #e7e5e4;
+    --line-soft: #f5f5f4;
+    --accent: #1c1917;
+    --link: #1e40af;
+    --code-bg: #1c1917;
+    --code-ink: #fafaf9;
+    --success: #15803d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Assistant', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    font-size: 17px; line-height: 1.75;
+    background: var(--bg); color: var(--ink);
+    direction: rtl; font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+  }
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: saturate(180%) blur(8px);
+    -webkit-backdrop-filter: saturate(180%) blur(8px);
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .topbar-inner {
+    max-width: 780px; margin: 0 auto;
+    padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .topbar-title { font-weight: 700; font-size: 0.94em; letter-spacing: 0.01em; color: var(--ink); }
+  .topbar-title span { color: var(--ink-mute); font-weight: 500; margin-inline-start: 10px; }
+  .topbar-link {
+    font-size: 0.86em; font-weight: 600;
+    color: var(--ink-soft); text-decoration: none;
+    padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px;
+    transition: all 0.15s ease;
+  }
+  .topbar-link:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+  main { max-width: 780px; margin: 0 auto; padding: 56px 24px 120px; }
+  .doc-head { border-bottom: 1px solid var(--line); padding-bottom: 28px; margin-bottom: 48px; }
+  .doc-eyebrow {
+    font-size: 0.78em; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--ink-mute);
+    font-weight: 600; margin-bottom: 12px;
+  }
+  h1 {
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: 2.4em; font-weight: 700;
+    line-height: 1.2; letter-spacing: -0.01em;
+    color: var(--ink); margin-bottom: 16px;
+  }
+  .doc-lead { font-size: 1.1em; color: var(--ink-soft); line-height: 1.7; max-width: 640px; }
+  .doc-lead strong { color: var(--ink); font-weight: 600; }
+  .toc {
+    background: var(--bg-soft); border: 1px solid var(--line);
+    border-radius: 8px; padding: 22px 26px;
+    margin: 36px 0 56px;
+  }
+  .toc-title {
+    font-size: 0.78em; letter-spacing: 0.1em;
+    text-transform: uppercase; font-weight: 600;
+    color: var(--ink-mute); margin-bottom: 14px;
+  }
+  .toc ol { list-style: none; counter-reset: toc; padding: 0; }
+  .toc ol li { counter-increment: toc; margin-bottom: 8px; line-height: 1.6; }
+  .toc ol li::before {
+    content: counter(toc, decimal-leading-zero);
+    color: var(--ink-mute); font-variant-numeric: tabular-nums;
+    margin-inline-end: 14px; font-weight: 600; font-size: 0.85em;
+  }
+  .toc a { color: var(--ink); text-decoration: none; font-weight: 500; }
+  .toc a:hover { text-decoration: underline; }
+  section { margin-bottom: 64px; }
+  h2 {
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: 1.7em; font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 16px; padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+    line-height: 1.3;
+  }
+  section > p { color: var(--ink-soft); margin-bottom: 18px; line-height: 1.8; }
+  section > p strong { color: var(--ink); font-weight: 600; }
+  .step {
+    padding: 24px 0;
+    border-top: 1px solid var(--line-soft);
+    display: grid; grid-template-columns: 56px 1fr; gap: 18px;
+  }
+  .step:first-of-type { border-top: 0; padding-top: 8px; }
+  .step-num {
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: 1.15em; color: var(--ink-mute);
+    padding-top: 2px; font-weight: 500;
+  }
+  .step-content h3 { font-size: 1.1em; font-weight: 700; color: var(--ink); margin-bottom: 8px; line-height: 1.4; }
+  .step-content p { color: var(--ink-soft); margin-bottom: 10px; line-height: 1.75; }
+  .step-content p:last-child { margin-bottom: 0; }
+  .step-content code {
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    background: var(--line-soft);
+    padding: 1px 6px; border-radius: 4px;
+    font-size: 0.9em; color: var(--ink);
+    direction: ltr; display: inline-block;
+  }
+  .note {
+    background: var(--bg-soft);
+    border-inline-start: 3px solid var(--ink);
+    padding: 14px 18px; margin: 18px 0;
+    font-size: 0.95em; color: var(--ink-soft);
+    line-height: 1.7; border-radius: 2px;
+  }
+  .note strong { color: var(--ink); font-weight: 600; }
+  .prompt {
+    margin: 24px 0;
+    border-radius: 10px; overflow: hidden;
+    border: 1px solid var(--line);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .prompt-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 18px;
+    background: var(--bg-soft);
+    border-bottom: 1px solid var(--line);
+  }
+  .prompt-head-label {
+    font-size: 0.76em; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--ink-mute);
+    font-weight: 700;
+  }
+  .copy-btn {
+    background: transparent;
+    border: 1px solid var(--line);
+    padding: 5px 14px; border-radius: 6px;
+    font-family: inherit; font-size: 0.84em; font-weight: 600;
+    color: var(--ink-soft); cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .copy-btn:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .copy-btn.copied { background: var(--success); color: #fff; border-color: var(--success); }
+  .prompt-body {
+    background: var(--code-bg); color: var(--code-ink);
+    padding: 22px 24px;
+    font-family: inherit; font-size: 0.96em;
+    line-height: 1.8; white-space: pre-wrap;
+    direction: rtl; text-align: right;
+  }
+  .prompt-body.is-cmd {
+    direction: ltr; text-align: left;
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    font-size: 0.94em; padding: 16px 20px;
+  }
+  .exchange {
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 18px 0;
+  }
+  .exchange-from {
+    font-size: 0.78em; letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-mute); font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .exchange-msg { color: var(--ink); line-height: 1.7; white-space: pre-wrap; }
+  .exchange-divider { height: 1px; background: var(--line); margin: 14px 0; }
+  .exchange-msg.reply { color: var(--ink-soft); }
+  .trouble-item { padding: 16px 0; border-top: 1px solid var(--line-soft); }
+  .trouble-item:first-child { border-top: 0; }
+  .trouble-item-title { font-weight: 700; color: var(--ink); margin-bottom: 6px; font-size: 1.02em; }
+  .trouble-item-title code {
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    background: var(--line-soft);
+    padding: 1px 6px; border-radius: 4px;
+    font-size: 0.9em; color: var(--ink);
+    direction: ltr; display: inline-block;
+    font-weight: 500;
+  }
+  .trouble-item-fix { color: var(--ink-soft); line-height: 1.7; }
+  footer {
+    max-width: 780px; margin: 0 auto;
+    padding: 40px 24px 60px;
+    border-top: 1px solid var(--line-soft);
+    color: var(--ink-mute);
+    font-size: 0.86em;
+    text-align: center;
+  }
+  footer a { color: var(--ink-soft); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-title">סוכן תמיכה במייל <span>· nCode</span></div>
+    <a class="topbar-link" href="https://github.com/dangogit/support-agent-kit" target="_blank" rel="noopener">GitHub</a>
+  </div>
+</header>
+
+<main>
+
+  <div class="doc-head">
+    <div class="doc-eyebrow">HACKATHON · 30.4</div>
+    <h1>סוכן תמיכה במייל בעברית</h1>
+    <p class="doc-lead">
+      מעתיקים <strong>פרומפט אחד</strong> ל-Claude Code. הוא מוריד את הקיט, מחבר את ה-Gmail, שואל אותך כמה שאלות על העסק, ויוצא לדרך. בסוף מקבלים סוכן שעונה ללקוחות בעברית, מארכב, ומתעד בעיות שחוזרות. 24/7 או רק כשצריך.
+    </p>
+  </div>
+
+  <nav class="toc">
+    <div class="toc-title">תוכן עניינים</div>
+    <ol>
+      <li><a href="#install">הפרומפט - התקנה בפעם אחת</a></li>
+      <li><a href="#manual">5 דברים שקלוד יבקש ממך</a></li>
+      <li><a href="#daily">שימוש יומי</a></li>
+      <li><a href="#examples">דוגמאות לתשובות בעברית</a></li>
+      <li><a href="#trouble">כשמשהו לא עובד</a></li>
+    </ol>
+  </nav>
+
+  <section id="install">
+    <h2>הפרומפט - התקנה בפעם אחת</h2>
+    <p>
+      תעתיק את הבלוק הזה כמו שהוא ותדביק אותו ב-Claude Code. קלוד יקרא את הכל, יוריד את הקיט מ-GitHub, ויעבור איתך על ההתקנה שלב אחד בכל פעם.
+    </p>
+
+    <div class="prompt">
+      <div class="prompt-head">
+        <div class="prompt-head-label">הפרומפט להעתקה</div>
+        <button class="copy-btn" data-target="#install-prompt">העתק</button>
+      </div>
+      <div class="prompt-body" id="install-prompt">אני רוצה להתקין סוכן תמיכה במייל מהקיט הזה:
+https://github.com/dangogit/support-agent-kit
+
+תקרא את ה-README שם ועקוב אחרי "For Claude: install runbook" שלב-שלב.
+
+תעשה לבד את כל זה:
+- תוריד את הקיט ל-/tmp
+- תעתיק את הקבצים ל-.claude/skills/support ול-scripts/support
+- תוודא שיש tsx ו-dotenv (תתקין אם חסרים)
+- תייצר API key ותרשום אותו אצלך
+- תכתוב ל-.env.local את ה-URL וה-KEY
+- תוסיף את pattern-log.jsonl ל-.gitignore
+
+תעצור אותי רק כשתצטרך:
+- כניסה לחשבון Google של תיבת התמיכה
+- יצירת פרויקט ב-script.google.com
+- לחיצה על Deploy → Web app
+- העתקת ה-URL בחזרה אליך
+- אישור הרשאות Gmail בפעם הראשונה
+
+לפני שתסיים, תשאל אותי:
+- שם העסק (לחתימה "צוות [שם]")
+- טון: חם / חברי / רשמי
+- URL של האתר שלי - תקרא ותלמד מה אנחנו עושים כדי לכתוב הקשר לסוכן
+
+בסוף, תריץ smoke test ותגיד לי את שתי הפקודות לשימוש יומי.</div>
+    </div>
+
+    <div class="note">
+      <strong>למה הפרומפט ארוך?</strong> כי הוא כתוב ככה שקלוד לא יוכל לדלג על כלום. הוא לא מנחש מה אתה רוצה, הוא יודע בדיוק מה לעשות לבד ומה להמתין ממך. זה בזכות runbook מסודר שיושב בתוך ה-README של הקיט.
+    </div>
+  </section>
+
+  <section id="manual">
+    <h2>5 דברים שקלוד יבקש ממך</h2>
+    <p>
+      זו לא רשימת שלבים שאתה צריך לנהל בעצמך. <strong>קלוד מוביל</strong>, אתה פשוט עונה כשהוא שואל. הרשימה כאן רק כדי שלא תתפתע: יש כמה דברים שקלוד פשוט לא יכול לעשות בשבילך (לפתוח דפדפן, להתחבר ל-Google, להדביק טקסט).
+    </p>
+
+    <div class="step">
+      <div class="step-num">01</div>
+      <div class="step-content">
+        <h3>להתחבר לחשבון Google של תיבת התמיכה</h3>
+        <p>חשוב: זה החשבון שמקבל את המיילים של הלקוחות (לדוגמה <code>support@yourbiz.com</code>) - לא החשבון הפרטי שלך.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">02</div>
+      <div class="step-content">
+        <h3>לפתוח <code>script.google.com</code> ולפתוח פרויקט חדש</h3>
+        <p>פרויקט חדש בשם "Support Agent Bridge". קלוד יגיד לך את השם המדויק.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">03</div>
+      <div class="step-content">
+        <h3>להדביק קוד שקלוד ישלח לך</h3>
+        <p>קלוד ידביק לך גוש קוד גדול - תעתיק ותדביק אותו לתוך <code>Code.gs</code> שב-Apps Script. בנוסף תצטרך להחליף שורת API_KEY במפתח שקלוד הכין לך.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">04</div>
+      <div class="step-content">
+        <h3>ללחוץ Deploy ולהעתיק URL בחזרה</h3>
+        <p>בתפריט Apps Script: <code>Deploy → New deployment → Web app</code>. בחר "Execute as: Me", "Who has access: Anyone". אחרי לחיצה על Deploy, תקבל URL ארוך - תעתיק אותו ותדביק לקלוד.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">05</div>
+      <div class="step-content">
+        <h3>לאשר הרשאות Gmail (פעם אחת)</h3>
+        <p>בפעם הראשונה ש-Apps Script רץ, Google תבקש ממך לאשר שהקוד יוכל לקרוא ולשלוח מיילים. אישור זה רק לחשבון שלך, לא לאף אחד אחר.</p>
+      </div>
+    </div>
+
+    <div class="note">
+      <strong>זמן כולל:</strong> בערך 10 דקות מרגע הפרומפט הראשון עד שהסוכן עובד. רוב הזמן תבלה בדפדפן על שלבים 1-5. את כל השאר קלוד מסדר לבד.
+    </div>
+  </section>
+
+  <section id="daily">
+    <h2>שימוש יומי</h2>
+    <p>אחרי ההתקנה יש לך שתי פקודות. שתיהן רצות מ-Claude Code שפתוח אצלך בפרויקט.</p>
+
+    <h3 style="font-size:1.05em;font-weight:700;color:var(--ink);margin:24px 0 8px">הרצה חד-פעמית</h3>
+    <div class="prompt">
+      <div class="prompt-head">
+        <div class="prompt-head-label">פקודה</div>
+        <button class="copy-btn" data-target="#cmd-once">העתק</button>
+      </div>
+      <div class="prompt-body is-cmd" id="cmd-once">/support</div>
+    </div>
+    <p>קלוד עובר על כל המיילים שלא נקראו, עונה לכל אחד, מארכב, ובסוף מסכם לך מה עשה. הוא נעצר רק אם מדובר בפעולת כסף: החזר, שינוי תוכנית, קרדיטים.</p>
+
+    <h3 style="font-size:1.05em;font-weight:700;color:var(--ink);margin:24px 0 8px">הרצה אוטומטית כל שעה</h3>
+    <div class="prompt">
+      <div class="prompt-head">
+        <div class="prompt-head-label">פקודה</div>
+        <button class="copy-btn" data-target="#cmd-loop">העתק</button>
+      </div>
+      <div class="prompt-body is-cmd" id="cmd-loop">/loop /support</div>
+    </div>
+    <p>בדיוק אותו דבר, רק שרץ ברקע כל שעה כל עוד Claude Code פתוח. לא צריך לשבת מול המסך. אם אתה רוצה שזה ירוץ גם אחרי שסוגרים את החלון, השתמש ב-<code>/schedule</code> (זמין ב-Claude Code).</p>
+  </section>
+
+  <section id="examples">
+    <h2>דוגמאות לתשובות בעברית</h2>
+    <p>זה מה שהלקוחות שלך יקבלו. הסוכן לוקח את הטון שהגדרת בהתקנה ומוסיף את שם החברה לחתימה.</p>
+
+    <div class="exchange">
+      <div class="exchange-from">לקוח</div>
+      <div class="exchange-msg">היי, אני מנסה להתחבר לחשבון שלי כבר חצי שעה ולא מצליח. אני מקבל הודעה "סיסמה שגויה" אבל אני בטוחה בסיסמה. תוכלו לעזור?</div>
+      <div class="exchange-divider"></div>
+      <div class="exchange-from">סוכן</div>
+      <div class="exchange-msg reply">היי שירה,
+
+ראינו שהיו 3 ניסיונות התחברות נכשלים מהחשבון שלך בשעה האחרונה, אז המערכת חסמה אותו זמנית כדי להגן עליך.
+
+בעוד 15 דקות החסימה תוסר לבד. אם את רוצה לאפס את הסיסמה עכשיו, תלחצי על "שכחתי סיסמה" במסך הכניסה, תקבלי קישור למייל.
+
+אם זה לא עובד, תכתבי לנו ונסדר לך כניסה ידנית.
+
+בברכה,
+צוות [שם החברה]</div>
+    </div>
+
+    <div class="exchange">
+      <div class="exchange-from">לקוח</div>
+      <div class="exchange-msg">חויבתי פעמיים החודש, אני רוצה החזר. תעבירו לי בבקשה.</div>
+      <div class="exchange-divider"></div>
+      <div class="exchange-from">סוכן (העברה לטיפול ידני - פעולת כסף)</div>
+      <div class="exchange-msg reply">היי דניאל,
+
+קיבלנו את הפנייה. נחזור אליך בהקדם עם טיפול בהחזר.
+
+אם יש לך מספר עסקה או צילום מסך של החיובים, תשלח/י בתשובה למייל הזה. זה יעזור לנו לזהות את זה מהר יותר.
+
+בברכה,
+צוות [שם החברה]</div>
+      <div class="exchange-divider"></div>
+      <div class="exchange-from">בעל העסק רואה</div>
+      <div class="exchange-msg" style="color:var(--ink-mute);font-size:0.95em">⚠ פעולת כסף - הסוכן ענה תשובה בטוחה ועצר. אתה מטפל ידנית בהחזר.</div>
+    </div>
+
+    <div class="exchange">
+      <div class="exchange-from">לקוח</div>
+      <div class="exchange-msg">אני לא מצליחה למצוא איפה משנים את שם הקובץ אחרי שהעלאתי אותו. תוכלו להראות לי?</div>
+      <div class="exchange-divider"></div>
+      <div class="exchange-from">סוכן</div>
+      <div class="exchange-msg reply">היי תמר,
+
+לוחצים על שם הקובץ ברשימה, נפתח תפריט עריכה שממנו אפשר לשנות שם, לעדכן תגיות, או למחוק.
+
+אם התפריט לא מופיע, הקובץ כנראה עוד בעיבוד (יש מחוון קטן ליד השם). תחכי רגע ותנסי שוב.
+
+בברכה,
+צוות [שם החברה]</div>
+    </div>
+  </section>
+
+  <section id="trouble">
+    <h2>כשמשהו לא עובד</h2>
+    <p>
+      הכלל הפשוט: <strong>תעתיק לקלוד את השגיאה ותן לו לטפל.</strong> הוא מכיר את כל הסוכן: Apps Script, CLI, הכל. רוב הבעיות נפתרות תוך חצי דקה. הנה השגיאות שהכי קל לתקן:
+    </p>
+
+    <div class="trouble-item">
+      <div class="trouble-item-title"><code>gmail.ts list</code> מחזיר 401 או 403</div>
+      <div class="trouble-item-fix">ה-API_KEY שב-<code>.env.local</code> לא מסתנכרן עם מה ש-Apps Script מצפה לו. תגיד לקלוד: "ה-API key לא מסתנכרן, תייצר חדש ותעדכן בשני המקומות". אם צריך הוא יעשה Re-deploy.</div>
+    </div>
+
+    <div class="trouble-item">
+      <div class="trouble-item-title">תשובה ב-Gmail מחזירה "thread not found"</div>
+      <div class="trouble-item-fix">ה-threadId וה-messageId חייבים לבוא מאותו מייל ספציפי. תגיד לקלוד: "תרץ list קודם ותשתמש ב-IDs שמודפסים". זה תמיד פותר את זה.</div>
+    </div>
+
+    <div class="trouble-item">
+      <div class="trouble-item-title">Apps Script מבקש הרשאות OAuth ולא ידוע מה ללחוץ</div>
+      <div class="trouble-item-fix">בפעם הראשונה גוגל יציג אזהרה "Google hasn't verified this app", זה נורמלי לסקריפטים שלא עברו אישור רשמי של Google. תלחץ על <strong>Advanced → Go to Support Agent Bridge (unsafe)</strong>, ואז <strong>Allow</strong>. זה הסקריפט שלך, ורק אתה מאשר לעצמך גישה אליו.</div>
+    </div>
+
+    <div class="trouble-item">
+      <div class="trouble-item-title">פעם הסוכן עונה באנגלית למיילים בעברית</div>
+      <div class="trouble-item-fix">תבדוק שגוף המייל שהגיע היה בעברית (לפעמים CRM שולח כותרות באנגלית). תגיד לקלוד: "תוודא שכלל זיהוי השפה ב-SKILL.md פעיל ושיש עדיפות לעברית כשהדומיין הוא <code>.co.il</code>".</div>
+    </div>
+
+    <div class="trouble-item">
+      <div class="trouble-item-title">הסוכן עונה תשובה לא מדויקת לגבי המוצר</div>
+      <div class="trouble-item-fix">הסוכן לא מכיר מספיק את העסק שלך. תגיד לקלוד: "תקרא את האתר שלי שוב <em>(URL)</em> ותעדכן את ה-Company context ב-SKILL.md עם פרטים ספציפיים על המוצרים והמחירים". זה בדרך כלל משפר את התשובות מאוד.</div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  פרויקט קוד פתוח · <a href="https://github.com/dangogit/support-agent-kit">github.com/dangogit/support-agent-kit</a>
+</footer>
+
+<script>
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const targetSel = btn.getAttribute('data-target');
+      const target = document.querySelector(targetSel);
+      if (!target) return;
+      try {
+        await navigator.clipboard.writeText(target.textContent.trim());
+        const originalText = btn.textContent;
+        btn.textContent = 'הועתק ✓';
+        btn.classList.add('copied');
+        setTimeout(() => {
+          btn.textContent = originalText;
+          btn.classList.remove('copied');
+        }, 1800);
+      } catch (e) {
+        btn.textContent = 'נכשל';
+        setTimeout(() => { btn.textContent = 'העתק'; }, 1500);
+      }
+    });
+  });
+</script>
+
+</body>
+</html>

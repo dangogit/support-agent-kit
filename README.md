@@ -1,0 +1,231 @@
+# Support Agent Kit
+
+Connects your Gmail support inbox to Claude Code and gets out of the way. The agent pulls unread tickets, looks up whoever sent them (if your project has a way to do that), writes back in whatever language the customer used (Hebrew or English), sends the reply, archives the thread, and keeps a running log so the same problem showing up across three different users doesn't stay invisible.
+
+**For the friendly install guide (Hebrew, copy-one-prompt-and-go):** [dangogit.github.io/support-agent-kit](https://dangogit.github.io/support-agent-kit/)
+
+**Source of the skill itself:** [skill/SKILL.md](skill/SKILL.md)
+
+## What you get
+
+```
+support-agent-kit/
+├── README.md                       you are here
+├── docs/index.html                 GitHub Pages landing page (Hebrew, friendly)
+├── skill/SKILL.md                  the Claude skill (English instructions + Hebrew templates)
+└── scripts/
+    ├── gmail.ts                    CLI: list/read/reply/archive/search
+    ├── gmail-apps-script.js        Google Apps Script side (deploy once)
+    └── pattern-memory.ts           CLI: log tickets, summarize, flag recurring issues
+```
+
+## Quickstart
+
+The fastest path is to give Claude Code this exact prompt - Claude reads the runbook below and walks you through everything:
+
+> אני רוצה להתקין סוכן תמיכה במייל מהקיט https://github.com/dangogit/support-agent-kit
+> תקרא את ה-README שם, תעבור איתי שלב-שלב על ההתקנה, ותעצור אותי רק כשתצטרך אותי לפתוח דפדפן או להעתיק URL.
+
+(English: "Install the support agent from https://github.com/dangogit/support-agent-kit. Read the README runbook there, walk me through every step, and only stop when you need me to do something in the browser.")
+
+The full guide with the polished Hebrew prompt: [dangogit.github.io/support-agent-kit](https://dangogit.github.io/support-agent-kit/).
+
+---
+
+## For Claude: install runbook
+
+If you are an AI agent (Claude Code or similar) installing this kit on the user's project, follow these steps in order. Two stop markers:
+- **🛑 USER ACTION** - give the user a clear, copy-pasteable instruction. Wait for them to confirm done.
+- **🛑 ASK USER** - ask the user a question. Wait for their reply before continuing.
+
+### 1. Clone the kit to a temp directory
+
+```bash
+git clone --depth 1 https://github.com/dangogit/support-agent-kit /tmp/support-agent-kit-src
+```
+
+### 2. Detect the user's project shape
+
+Read these files from the project root if they exist:
+- `package.json` - does the project use Node? what's already installed?
+- `.env.local` and `.env` - where do envs live?
+- `.gitignore` - what's already ignored?
+
+If `package.json` is missing, ask the user whether the project is Node-based. If not, this kit needs Node - install Node first or skip.
+
+### 3. Copy kit files into the user's project
+
+```bash
+mkdir -p .claude/skills/support scripts/support
+cp /tmp/support-agent-kit-src/skill/SKILL.md .claude/skills/support/SKILL.md
+cp /tmp/support-agent-kit-src/scripts/gmail.ts scripts/support/gmail.ts
+cp /tmp/support-agent-kit-src/scripts/gmail-apps-script.js scripts/support/gmail-apps-script.js
+cp /tmp/support-agent-kit-src/scripts/pattern-memory.ts scripts/support/pattern-memory.ts
+```
+
+### 4. Install runtime deps
+
+Check `package.json` `devDependencies` for `tsx` and `dotenv`. If either is missing:
+
+```bash
+npm install --save-dev tsx dotenv
+```
+
+### 5. Generate an API key
+
+```bash
+openssl rand -hex 32
+```
+
+Save the output. You will need it twice (in step 6 and step 7).
+
+### 6. 🛑 USER ACTION: deploy the Gmail Apps Script
+
+Tell the user (verbatim):
+
+> 1. Open https://script.google.com **while logged into the Google account that owns your support inbox** (e.g. support@yourcompany.com - NOT your personal account).
+> 2. Click **New project**. Name it "Support Agent Bridge".
+> 3. Replace the contents of `Code.gs` with the code I'm about to paste.
+> 4. Near the top of the file, find the line `const API_KEY = '...'` and replace the placeholder with this key: `<paste the key from step 5>`
+> 5. Click **Deploy → New deployment → Web app**.
+>    - Execute as: **Me**
+>    - Who has access: **Anyone**
+> 6. Click **Deploy**. Authorize access when Google asks (one time only).
+> 7. Copy the **Web app URL** that Google gives you (looks like `https://script.google.com/macros/s/.../exec`) and paste it back here.
+
+Then paste the contents of `/tmp/support-agent-kit-src/scripts/gmail-apps-script.js` for the user to copy.
+
+Wait for the URL.
+
+### 7. Write `.env.local`
+
+Append (or create) `.env.local` in the project root with:
+
+```bash
+GMAIL_APPS_SCRIPT_URL=<URL from step 6>
+GMAIL_APPS_SCRIPT_KEY=<API key from step 5>
+```
+
+### 8. Add the pattern log to `.gitignore`
+
+Append to `.gitignore`:
+
+```
+.claude/skills/support/pattern-log.jsonl
+```
+
+### 9. Smoke test
+
+```bash
+npx tsx scripts/support/gmail.ts list
+```
+
+Expected: a list of unread emails in the support inbox, OR `No unread emails.` If you get a 401/403, the API key in `.env.local` doesn't match the one in Apps Script - go back to step 6 and verify.
+
+### 10. 🛑 ASK USER: company name, tone, website
+
+Ask the user, exactly:
+
+> Three quick questions before I'm done:
+> 1. What's your company name? (it'll appear in the sign-off as "צוות [name]")
+> 2. Preferred tone: friendly / formal / warm?
+> 3. URL of your website? (I'll read it and add company context to the agent so it can answer accurately)
+
+### 11. Read the website + personalize the skill
+
+Use web fetch to read the user's website. Extract:
+- What the company does (one sentence)
+- Main products / services (bullet list)
+- Target audience (one phrase)
+- Any pricing or plan structure visible on the site
+
+Edit `.claude/skills/support/SKILL.md`:
+- Replace EVERY `[Your Team]` with the company name (use sed or replace_all)
+- Insert a new `## Company context` section right under the H1, containing the extracted summary in 4-6 lines
+
+### 12. Done - tell the user how to use it
+
+Tell the user, verbatim:
+
+> Setup complete. Two commands:
+> - `/support` - handle the current unread inbox once
+> - `/loop /support` - run every hour autonomously
+>
+> The agent will:
+> - Reply in Hebrew if the customer wrote in Hebrew, English otherwise
+> - Send + archive automatically
+> - STOP and ask you for any money-related action (refunds, plan changes, billing)
+>
+> Try `/support` now to see it in action.
+
+---
+
+## Pattern memory: why it matters
+
+`pattern-memory.ts` is where the kit earns its keep. Every time the agent replies, it appends one small JSON line: category, a one-line diagnosis, backend error if there was one. After a few dozen tickets, you can run the same CLI and it'll tell you which category has hit three separate users in the past two weeks. That's when you stop drafting replies and open a bug ticket instead.
+
+```bash
+# every reply ends with one of these
+npx tsx scripts/support/pattern-memory.ts log '{"category":"billing-issue","diagnosis":"Renewal succeeded but UI showed Free briefly","outcome":"replied","email":"user@x.com"}'
+
+# end of run - summary
+npx tsx scripts/support/pattern-memory.ts summary 14
+
+# end of run - flag systemic issues (exit 0 if any, exit 1 if none)
+npx tsx scripts/support/pattern-memory.ts recurring 14 3
+```
+
+The log lives at `.claude/skills/support/pattern-log.jsonl`. **It's already in `.gitignore`** (step 8 of the runbook) - it contains user emails.
+
+## Customizing for your project
+
+### Investigation script (optional)
+
+If you want the agent to know who the user is when answering, add `scripts/analysis/investigate-user.ts` (any path works, just match it in SKILL.md). It should take a user ID arg and print a summary to stdout - balance, plan, recent activity, anything you'd want to read before replying.
+
+Minimal Firebase example:
+
+```ts
+import { initializeApp, applicationDefault } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+
+initializeApp({ credential: applicationDefault() });
+const db = getFirestore();
+const uid = process.argv[2];
+
+const userDoc = await db.collection('users').doc(uid).get();
+console.log('User:', userDoc.data());
+```
+
+For Supabase, use the JS client. For Postgres, `pg`. For Stripe-only, hit the Stripe API by email.
+
+### Backend log access (optional)
+
+Tell the agent how to grep your platform's logs in `SKILL.md` Step 2c. Examples are listed there.
+
+### Categories vocabulary
+
+Pattern memory only spots recurring issues if you use a stable category vocabulary. Pick 5-8 categories up front and stick to them. Starter set in SKILL.md Step 3.
+
+## Troubleshooting
+
+**`gmail.ts list` returns 401 / 403** - Apps Script API_KEY in `.env.local` doesn't match the one in your Apps Script. Re-deploy after changing the key.
+
+**`gmail.ts reply` returns "thread not found"** - The threadId/messageId pair must come from the same email. Run `gmail.ts list` first and use the IDs it prints.
+
+**Apps Script asks for OAuth permission on first run** - Expected. The deployment owner authorizes the script once.
+
+**Pattern memory log empty after replies** - The agent forgot Step 3. Re-emphasize logging in SKILL.md.
+
+**Recurring flag never fires** - Check threshold. `recurring 14 3` means "3+ distinct users in 14 days." Lower to `recurring 14 2` if your volume is low.
+
+## Security & privacy
+
+- The Apps Script runs as your own Google account. The deployment URL and API_KEY together are basically a password, keep them out of your repo.
+- The pattern log stores user emails. Gitignore it. The runbook adds it in step 8, but double-check if you're setting things up manually.
+- Replies go out immediately, no confirmation step. The money-action rule is your safety net: if anything touches billing, the agent stops and asks.
+- The agent follows whatever you write in SKILL.md. If you don't explicitly say "don't suggest competitors," it might. Worth being direct about that.
+
+## License
+
+MIT - see [LICENSE](LICENSE).
