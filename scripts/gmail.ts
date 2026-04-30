@@ -84,7 +84,10 @@ async function callApi(
 }
 
 async function listEmails(maxResults: string = '20') {
-  const result = await callApi({ action: 'list', maxResults });
+  const customQuery = process.env.GMAIL_QUERY?.trim();
+  const params: Record<string, string> = { action: 'list', maxResults };
+  if (customQuery) params.query = customQuery;
+  const result = await callApi(params);
   const emails = (result.emails as Email[]) || [];
 
   if (emails.length === 0) {

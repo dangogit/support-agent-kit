@@ -30,6 +30,16 @@ The fastest path is to give Claude Code this exact prompt - Claude reads the run
 
 The full guide with the polished Hebrew prompt: [dangogit.github.io/support-agent-kit](https://dangogit.github.io/support-agent-kit/).
 
+## Picking your autonomy mode
+
+The kit can run at three levels of autonomy. Pick one before you run `/loop /support`. The install will ask you to choose, but you can change later by editing `.claude/skills/support/SKILL.md`.
+
+- **Aggressive** (default). Auto-reply everything except money actions. Best for a dedicated support inbox.
+- **Conservative** (recommended first-time). Drafts replies, waits for your "send". Best when you want to read every outgoing email first.
+- **Custom escalation**. Auto-reply except VIPs / complaints / first-time senders / keyword matches. Best when you have specific edge cases.
+
+Full mode definitions live in [skill/SKILL.md](skill/SKILL.md) and the runbook (step 11) prompts the user to pick.
+
 ---
 
 ## For Claude: install runbook
@@ -37,6 +47,30 @@ The full guide with the polished Hebrew prompt: [dangogit.github.io/support-agen
 If you are an AI agent (Claude Code or similar) installing this kit on the user's project, follow these steps in order. Two stop markers:
 - **🛑 USER ACTION** - give the user a clear, copy-pasteable instruction. Wait for them to confirm done.
 - **🛑 ASK USER** - ask the user a question. Wait for their reply before continuing.
+
+### 0. 🛑 ASK USER: which inbox?
+
+This kit reads unread emails from one Gmail account. Ask the user which option they're using, then proceed:
+
+> Which Gmail inbox should the agent use?
+>
+> - **A. Dedicated support inbox** (recommended). A separate Google account like support@yourcompany.com. Cleanest setup; the agent only sees support tickets.
+> - **B. Personal inbox + label filter**. Use your personal Gmail with a filter that adds the label `support` to incoming customer emails. The agent will only read mail with that label.
+> - **C. Personal inbox, no filter** (NOT recommended for `/loop`). Agent will see all unread mail. Only safe in Conservative mode (see step 10, question 4). Never use with `/loop /support`.
+
+Note the choice. You will use it in step 7 (writing `.env.local`).
+
+If the user picked B, tell them, exactly:
+
+> Before continuing, set up a Gmail filter:
+> 1. Open Gmail in your browser.
+> 2. Click the search box, then click the filter icon (sliders) on the right.
+> 3. Set "From" to the address(es) that send you support questions, OR leave blank and use "Includes the words" with terms like `support OR question OR help`.
+> 4. Click "Create filter", then check "Apply the label" - choose or create a label called `support`.
+> 5. Click "Create filter".
+> 6. Tell me when done.
+
+Wait for the user to confirm before continuing.
 
 ### 1. Clone the kit to a temp directory
 
@@ -104,7 +138,14 @@ Append (or create) `.env.local` in the project root with:
 ```bash
 GMAIL_APPS_SCRIPT_URL=<URL from step 6>
 GMAIL_APPS_SCRIPT_KEY=<API key from step 5>
+# Inbox filter (from step 0):
+# - Option A (dedicated inbox): leave GMAIL_QUERY commented out
+# - Option B (label filter): set GMAIL_QUERY=label:support
+# - Option C (no filter): leave GMAIL_QUERY commented out
+GMAIL_QUERY=
 ```
+
+If the user picked Option B, set `GMAIL_QUERY=label:support` (or whatever label they used). If they picked A or C, leave it empty or commented out - the agent will read all unread inbox mail.
 
 ### 8. Add the pattern log to `.gitignore`
 
@@ -122,14 +163,15 @@ npx tsx scripts/support/gmail.ts list
 
 Expected: a list of unread emails in the support inbox, OR `No unread emails.` If you get a 401/403, the API key in `.env.local` doesn't match the one in Apps Script - go back to step 6 and verify.
 
-### 10. 🛑 ASK USER: company name, tone, website
+### 10. 🛑 ASK USER: company name, tone, website, autonomy mode
 
 Ask the user, exactly:
 
-> Three quick questions before I'm done:
+> Four quick questions before I'm done:
 > 1. What's your company name? (it'll appear in the sign-off as "צוות [name]")
 > 2. Preferred tone: friendly / formal / warm?
 > 3. URL of your website? (I'll read it and add company context to the agent so it can answer accurately)
+> 4. Autonomy mode: **Aggressive** (auto-send all non-money replies), **Conservative** (draft only, ask before sending), or **Custom** (specify when to escalate)? If you're not sure, pick Conservative for the first day.
 
 ### 11. Read the website + personalize the skill
 
@@ -142,6 +184,7 @@ Use web fetch to read the user's website. Extract:
 Edit `.claude/skills/support/SKILL.md`:
 - Replace EVERY `[Your Team]` with the company name (use sed or replace_all)
 - Insert a new `## Company context` section right under the H1, containing the extracted summary in 4-6 lines
+- Set the active autonomy mode based on the user's answer to question 4. In SKILL.md, find the line `**The active mode for this install is:** Aggressive` and replace `Aggressive` with the user's choice (`Conservative` or `Custom` if applicable). If the user picked Custom, also walk through the bulleted criteria with them and update the Mode 3 list to match their specifics.
 
 ### 12. Done - tell the user how to use it
 

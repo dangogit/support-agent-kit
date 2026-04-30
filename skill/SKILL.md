@@ -7,7 +7,26 @@ description: Handle customer support tickets from your Gmail support inbox. Fetc
 
 Orchestrates the full support workflow: Gmail inbox → user investigation → diagnosis → reply → archive → log to pattern memory.
 
-**Autonomy rule:** Send replies and archive tickets without asking for approval. Only escalate to the owner for actions that involve money - refunds, subscription changes, credit/balance adjustments, billing portal actions. Adjust this rule to your business if needed.
+**Autonomy mode (configurable):** This kit ships in **Aggressive mode** by default. Three modes are supported. Pick one and edit this section to lock it in.
+
+### Mode 1 - Aggressive (default)
+Send replies and archive without asking. Only stop and escalate for money actions: refunds, subscription changes, credit/balance adjustments, billing portal actions.
+Use when: dedicated support inbox, you trust the templates.
+
+### Mode 2 - Conservative (recommended for first-time users)
+Draft replies only. Never send without explicit user approval. After drafting, show the reply text to the user and wait for them to type "send" before calling `gmail.ts reply`. If the user says "skip" or edits the text, follow that instead.
+Use when: mixed inbox, you want to read every reply first.
+
+### Mode 3 - Custom escalation
+Auto-reply except in these cases (always escalate to user):
+- VIP customers (whitelist by email or domain)
+- Negative sentiment / complaints (anger, frustration, threats to leave)
+- Press / media / job inquiries
+- First-time senders (no prior thread with this address)
+- Any of these keywords in the subject or body: refund, lawyer, legal, GDPR, cancel, downgrade
+Use when: you have specific edge cases that need human judgment.
+
+**The active mode for this install is:** Aggressive
 
 ## Prerequisites
 
