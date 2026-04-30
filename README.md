@@ -19,16 +19,34 @@ support-agent-kit/
     └── pattern-memory.ts           CLI: log tickets, summarize, flag recurring issues
 ```
 
-## Quickstart
+## Quickstart (2 minutes, zero setup)
 
-The fastest path is to give Claude Code this exact prompt - Claude reads the runbook below and walks you through everything:
+The fastest path needs nothing except Claude Code with Gmail connected:
 
-> אני רוצה להתקין סוכן תמיכה במייל מהקיט https://github.com/dangogit/support-agent-kit
-> תקרא את ה-README שם, תעבור איתי שלב-שלב על ההתקנה, ותעצור אותי רק כשתצטרך אותי לפתוח דפדפן או להעתיק URL.
+1. **Connect Gmail to Claude.ai** (if not already): Claude Code settings → Integrations → Gmail → Connect.
+2. **Copy the skill into your project:**
 
-(English: "Install the support agent from https://github.com/dangogit/support-agent-kit. Read the README runbook there, walk me through every step, and only stop when you need me to do something in the browser.")
+```bash
+mkdir -p .claude/skills/support
+curl -sL https://raw.githubusercontent.com/dangogit/support-agent-kit/main/skill/SKILL.md -o .claude/skills/support/SKILL.md
+```
 
-The full guide with the polished Hebrew prompt: [dangogit.github.io/support-agent-kit](https://dangogit.github.io/support-agent-kit/).
+3. **Run it:**
+
+```
+/support
+```
+
+Claude will read your unread emails, draft replies in Hebrew (or English if the customer wrote in English), and put them in your Gmail drafts. You review and click send.
+
+That's it. No Apps Script, no API keys, no env vars.
+
+### Want auto-send? Upgrade to Tier 2
+
+If you want the agent to **send replies automatically** (not just draft them), set up the Gmail Scripts tier. This takes ~10 minutes and requires deploying a Google Apps Script:
+
+> תשדרג את סוכן התמיכה שלי ל-Tier 2 (שליחה אוטומטית).
+> תקרא את ה-README ב-https://github.com/dangogit/support-agent-kit ותעקוב אחרי "For Claude: upgrade to Tier 2".
 
 ## Picking your autonomy mode
 
@@ -42,7 +60,19 @@ Full mode definitions live in [skill/SKILL.md](skill/SKILL.md) and the runbook (
 
 ---
 
-## For Claude: install runbook
+## For Claude: upgrade to Tier 2 (auto-send)
+
+If the user already has Tier 1 working (Gmail MCP, drafts only) and wants to upgrade to full auto-send, follow these steps. If starting fresh, skip to the full install runbook below.
+
+**Prerequisites:** The user already has `.claude/skills/support/SKILL.md` in their project.
+
+Follow steps 0 through 9 of the full install runbook below, then steps 10-12. The skill will auto-detect that `gmail.ts` + `.env.local` are present and switch to Tier 2.
+
+---
+
+## For Claude: install runbook (full Tier 2 setup)
+
+This runbook installs the complete kit including Gmail Scripts for auto-send (Tier 2). For the simpler Tier 1 (draft-only via Gmail MCP), see Quickstart above.
 
 If you are an AI agent (Claude Code or similar) installing this kit on the user's project, follow these steps in order. Two stop markers:
 - **🛑 USER ACTION** - give the user a clear, copy-pasteable instruction. Wait for them to confirm done.

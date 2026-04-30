@@ -220,7 +220,7 @@
     <div class="doc-eyebrow">HACKATHON · 30.4</div>
     <h1>סוכן תמיכה במייל בעברית</h1>
     <p class="doc-lead">
-      מעתיקים <strong>פרומפט אחד</strong> ל-Claude Code. הוא מוריד את הקיט, מחבר את ה-Gmail, שואל אותך כמה שאלות על העסק, ויוצא לדרך. בסוף מקבלים סוכן שעונה ללקוחות בעברית, מארכב, ומתעד בעיות שחוזרות. 24/7 או רק כשצריך.
+      מחברים את Gmail ל-Claude Code, מעתיקים <strong>פרומפט אחד</strong>, והסוכן מתחיל לקרוא מיילים ולנסח תשובות בעברית. בלי הגדרות, בלי סקריפטים, בלי API. רוצים שהוא גם ישלח לבד? יש שדרוג קצר.
     </p>
   </div>
 
@@ -228,8 +228,9 @@
     <div class="toc-title">תוכן עניינים</div>
     <ol>
       <li><a href="#install">הפרומפט - התקנה בפעם אחת</a></li>
-      <li><a href="#manual">5 דברים שקלוד יבקש ממך</a></li>
+      <li><a href="#manual">מה קלוד צריך ממך</a></li>
       <li><a href="#daily">שימוש יומי</a></li>
+      <li><a href="#upgrade">שדרוג: שליחה אוטומטית</a></li>
       <li><a href="#examples">דוגמאות לתשובות בעברית</a></li>
       <li><a href="#trouble">כשמשהו לא עובד</a></li>
     </ol>
@@ -241,7 +242,7 @@
       תעתיק את הבלוק הזה כמו שהוא ותדביק אותו ב-Claude Code. קלוד יקרא את הכל, יוריד את הקיט מ-GitHub, ויעבור איתך על ההתקנה שלב אחד בכל פעם.
     </p>
     <div class="note">
-      <strong>לפני שתפעיל:</strong> תחשוב על שני דברים. (1) <strong>איזו תיבה</strong>: ייעודית של תמיכה, או אישית עם תווית סינון, או אישית בלי סינון. (2) <strong>איזה מצב אוטונומיה</strong>: Aggressive (שולח הכל לבד), Conservative (טיוטה לאישור), או Custom. קלוד ישאל אותך, אבל אם תחשוב מראש זה ייקח 30 שניות במקום 3 דקות.
+      <strong>דרישה אחת:</strong> Gmail צריך להיות מחובר ל-Claude Code. אם עוד לא חיברת, לך ל-Settings → Integrations → Gmail → Connect. לוקח 30 שניות.
     </div>
 
     <div class="prompt">
@@ -249,92 +250,60 @@
         <div class="prompt-head-label">הפרומפט להעתקה</div>
         <button class="copy-btn" data-target="#install-prompt">העתק</button>
       </div>
-      <div class="prompt-body" id="install-prompt">אני רוצה להתקין סוכן תמיכה במייל מהקיט הזה:
-https://github.com/dangogit/support-agent-kit
+      <div class="prompt-body" id="install-prompt">אני רוצה להתקין סוכן תמיכה במייל.
 
-תקרא את ה-README שם ועקוב אחרי "For Claude: install runbook" שלב-שלב.
+תוריד את הסקיל מכאן:
+https://raw.githubusercontent.com/dangogit/support-agent-kit/main/skill/SKILL.md
 
-תעשה לבד את כל זה:
-- תוריד את הקיט ל-/tmp
-- תעתיק את הקבצים ל-.claude/skills/support ול-scripts/support
-- תוודא שיש tsx ו-dotenv (תתקין אם חסרים)
-- תייצר API key ותרשום אותו אצלך
-- תכתוב ל-.env.local את ה-URL וה-KEY
-- תוסיף את pattern-log.jsonl ל-.gitignore
+תשמור אותו ב-.claude/skills/support/SKILL.md בפרויקט שלי.
 
-לפני שאתה מתחיל, תשאל אותי:
-- איזו תיבה לחבר: תיבת תמיכה ייעודית, תיבה אישית עם תווית סינון, או תיבה אישית בלי סינון
-- אם בחרתי תיבה אישית עם סינון, תוביל אותי דרך יצירת מסנן Gmail עם תווית "support"
+תבדוק שה-Gmail שלי מחובר ל-Claude (אם לא, תגיד לי איך לחבר).
 
-תעצור אותי רק כשתצטרך:
-- כניסה לחשבון Google של תיבת התמיכה
-- יצירת פרויקט ב-script.google.com
-- לחיצה על Deploy → Web app
-- העתקת ה-URL בחזרה אליך
-- אישור הרשאות Gmail בפעם הראשונה
-
-לפני שתסיים, תשאל אותי:
+אחרי שזה מוכן, תשאל אותי:
 - שם העסק (לחתימה "צוות [שם]")
 - טון: חם, חברי, או רשמי
-- URL של האתר שלי, תקרא ותלמד מה אנחנו עושים כדי לכתוב הקשר לסוכן
-- מצב אוטונומיה: Aggressive (שולח הכל לבד חוץ מכסף), Conservative (מנסח טיוטה ומחכה לאישור), או Custom. אם לא בטוח, Conservative ביום הראשון.
+- URL של האתר שלי, תקרא ותלמד מה אנחנו עושים
 
-בסוף, תריץ smoke test ותגיד לי את שתי הפקודות לשימוש יומי.</div>
+בסוף תריץ /support כדי לבדוק שזה עובד.</div>
     </div>
 
     <div class="note">
-      <strong>למה הפרומפט ארוך?</strong> כי הוא כתוב ככה שקלוד לא יוכל לדלג על כלום. הוא לא מנחש מה אתה רוצה, הוא יודע בדיוק מה לעשות לבד ומה להמתין ממך. זה בזכות runbook מסודר שיושב בתוך ה-README של הקיט.
+      <strong>זה כל ההתקנה?</strong> כן. הסוכן קורא מיילים וכותב טיוטות ישירות דרך Gmail שמחובר ל-Claude. בלי Apps Script, בלי API keys. אם בהמשך תרצה שהוא גם ישלח לבד (בלי לאשר כל טיוטה), יש שדרוג קצר למטה.
     </div>
   </section>
 
   <section id="manual">
-    <h2>5 דברים שקלוד יבקש ממך</h2>
+    <h2>מה קלוד צריך ממך</h2>
     <p>
-      זו לא רשימת שלבים שאתה צריך לנהל בעצמך. <strong>קלוד מוביל</strong>, אתה פשוט עונה כשהוא שואל. הרשימה כאן רק כדי שלא תתפתע: יש כמה דברים שקלוד פשוט לא יכול לעשות בשבילך (לפתוח דפדפן, להתחבר ל-Google, להדביק טקסט).
+      בגרסה הבסיסית (Tier 1), קלוד צריך ממך רק 3 דברים:
     </p>
 
     <div class="step">
       <div class="step-num">01</div>
       <div class="step-content">
-        <h3>להתחבר לחשבון Google של תיבת התמיכה</h3>
-        <p>חשוב: זה החשבון שמקבל את המיילים של הלקוחות (לדוגמה <code>support@yourbiz.com</code>) - לא החשבון הפרטי שלך.</p>
+        <h3>לחבר Gmail ל-Claude Code</h3>
+        <p>Settings → Integrations → Gmail → Connect. פעם אחת, 30 שניות.</p>
       </div>
     </div>
 
     <div class="step">
       <div class="step-num">02</div>
       <div class="step-content">
-        <h3>לפתוח <code>script.google.com</code> ולפתוח פרויקט חדש</h3>
-        <p>פרויקט חדש בשם "Support Agent Bridge". קלוד יגיד לך את השם המדויק.</p>
+        <h3>לענות על 3 שאלות</h3>
+        <p>שם העסק, טון (חם/חברי/רשמי), וכתובת האתר שלך. קלוד קורא את האתר ולומד על העסק כדי לענות בצורה מדויקת.</p>
       </div>
     </div>
 
     <div class="step">
       <div class="step-num">03</div>
       <div class="step-content">
-        <h3>להדביק קוד שקלוד ישלח לך</h3>
-        <p>קלוד ידביק לך גוש קוד גדול - תעתיק ותדביק אותו לתוך <code>Code.gs</code> שב-Apps Script. בנוסף תצטרך להחליף שורת API_KEY במפתח שקלוד הכין לך.</p>
-      </div>
-    </div>
-
-    <div class="step">
-      <div class="step-num">04</div>
-      <div class="step-content">
-        <h3>ללחוץ Deploy ולהעתיק URL בחזרה</h3>
-        <p>בתפריט Apps Script: <code>Deploy → New deployment → Web app</code>. בחר "Execute as: Me", "Who has access: Anyone". אחרי לחיצה על Deploy, תקבל URL ארוך - תעתיק אותו ותדביק לקלוד.</p>
-      </div>
-    </div>
-
-    <div class="step">
-      <div class="step-num">05</div>
-      <div class="step-content">
-        <h3>לאשר הרשאות Gmail (פעם אחת)</h3>
-        <p>בפעם הראשונה ש-Apps Script רץ, Google תבקש ממך לאשר שהקוד יוכל לקרוא ולשלוח מיילים. אישור זה רק לחשבון שלך, לא לאף אחד אחר.</p>
+        <h3>לבדוק טיוטות ב-Gmail וללחוץ שלח</h3>
+        <p>הסוכן כותב טיוטות, אתה שולח. ככה אתה תמיד שולט במה שיוצא מהתיבה שלך. רוצה שהוא ישלח לבד? ראה "שדרוג" למטה.</p>
       </div>
     </div>
 
     <div class="note">
-      <strong>זמן כולל:</strong> בערך 10 דקות מרגע הפרומפט הראשון עד שהסוכן עובד. רוב הזמן תבלה בדפדפן על שלבים 1-5. את כל השאר קלוד מסדר לבד.
+      <strong>זמן כולל:</strong> פחות מ-2 דקות עד שהסוכן עובד. רוב הזמן זה לענות על 3 שאלות.
     </div>
   </section>
 
@@ -361,6 +330,25 @@ https://github.com/dangogit/support-agent-kit
       <div class="prompt-body is-cmd" id="cmd-loop">/loop /support</div>
     </div>
     <p>בדיוק אותו דבר, רק שרץ ברקע כל שעה כל עוד Claude Code פתוח. לא צריך לשבת מול המסך. אם אתה רוצה שזה ירוץ גם אחרי שסוגרים את החלון, השתמש ב-<code>/schedule</code> (זמין ב-Claude Code).</p>
+  </section>
+
+  <section id="upgrade">
+    <h2>שדרוג: שליחה אוטומטית</h2>
+    <p>
+      אם אתה רוצה שהסוכן ישלח מיילים לבד (לא רק טיוטות), צריך להגדיר חיבור ישיר ל-Gmail דרך Apps Script. זה לוקח ~10 דקות נוספות.
+    </p>
+
+    <div class="prompt">
+      <div class="prompt-head">
+        <div class="prompt-head-label">פרומפט לשדרוג</div>
+        <button class="copy-btn" data-target="#upgrade-prompt">העתק</button>
+      </div>
+      <div class="prompt-body" id="upgrade-prompt">תשדרג את סוכן התמיכה שלי ל-Tier 2 (שליחה אוטומטית).
+תקרא את ה-README ב-https://github.com/dangogit/support-agent-kit ותעקוב אחרי ה-runbook המלא (שלבים 0 עד 12).
+תעצור אותי רק כשתצטרך אותי לפתוח דפדפן או להעתיק URL.</div>
+    </div>
+
+    <p>אחרי השדרוג, הסוכן יוכל לשלוח מיילים ישירות, לארכב, ולנהל pattern memory מלא. תוכל לבחור בין 3 מצבי אוטונומיה: Aggressive (שולח הכל), Conservative (שואל לפני כל שליחה), או Custom.</p>
   </section>
 
   <section id="examples">

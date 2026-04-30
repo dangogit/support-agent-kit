@@ -7,6 +7,41 @@ description: Handle customer support tickets from your Gmail support inbox. Fetc
 
 Orchestrates the full support workflow: Gmail inbox → user investigation → diagnosis → reply → archive → log to pattern memory.
 
+## Tools - two tiers
+
+This skill works in two tiers depending on what's available. Check once at the start of every run:
+
+### Tier 1 - Gmail MCP (zero setup, draft-only)
+If Gmail MCP tools are available in your environment (search_threads, get_thread, create_draft, label_thread, unlabel_thread), use them directly. No scripts needed. The agent creates drafts instead of sending - the user reviews and sends from Gmail.
+
+Tools to use:
+- **List unread:** search_threads with query `is:unread in:inbox` (or `is:unread label:support` if the user set up a label filter)
+- **Read thread:** get_thread with the thread ID
+- **Reply:** create_draft in the relevant thread with the reply text
+- **Archive:** unlabel_thread to remove the INBOX label
+- **Label:** label_thread / unlabel_thread for organizing
+
+In this tier, the autonomy mode is effectively Conservative: you draft, the user sends.
+
+### Tier 2 - Gmail Scripts (requires setup, full auto-send)
+If `scripts/support/gmail.ts` exists in the project AND `.env.local` contains `GMAIL_APPS_SCRIPT_URL`, use the CLI tools instead:
+
+- **List unread:** `npx tsx scripts/support/gmail.ts list`
+- **Read:** `npx tsx scripts/support/gmail.ts read <messageId>`
+- **Reply + send:** `npx tsx scripts/support/gmail.ts reply <threadId> <messageId> "reply text"`
+- **Archive:** `npx tsx scripts/support/gmail.ts archive <messageId>`
+
+In this tier, all three autonomy modes (Aggressive, Conservative, Custom) are available.
+
+### How to detect
+At the start of each run:
+1. Check if Gmail MCP tools are available (try listing tools or check environment).
+2. Check if `scripts/support/gmail.ts` exists AND `.env.local` has `GMAIL_APPS_SCRIPT_URL`.
+3. If both are available, prefer Tier 2 (it can send). If only MCP, use Tier 1. If neither, tell the user to set up one of them.
+
+### Pattern memory
+Pattern memory (`scripts/support/pattern-memory.ts`) works the same in both tiers. If the scripts are not installed (Tier 1 only), skip the pattern-memory logging steps - the agent can still track categories in conversation context and summarize at the end.
+
 **Autonomy mode (configurable):** This kit ships in **Aggressive mode** by default. Three modes are supported. Pick one and edit this section to lock it in.
 
 ### Mode 1 - Aggressive (default)
@@ -56,6 +91,9 @@ Prints last 14 days of tickets grouped by category and backend error, with `[REC
 
 ### Step 1: Fetch Unread Support Emails
 
+**Tier 1 (MCP):** Use the Gmail search_threads tool with query `is:unread in:inbox`. If the user configured a label filter, use `is:unread label:<label>` instead.
+
+**Tier 2 (Scripts):**
 ```bash
 npx tsx scripts/support/gmail.ts list
 ```
@@ -64,6 +102,9 @@ npx tsx scripts/support/gmail.ts list
 
 #### 2a. Read the Full Email
 
+**Tier 1 (MCP):** Use the Gmail get_thread tool with the thread ID from Step 1.
+
+**Tier 2 (Scripts):**
 ```bash
 npx tsx scripts/support/gmail.ts read <messageId>
 ```
@@ -216,15 +257,26 @@ The [Your] Team
 
 For each ticket (autonomy rule: do not ask for approval unless it's a money action):
 
-1. Send via Gmail CLI:
+1. Send the reply:
+
+   **Tier 1 (MCP):** Use create_draft in the thread. Tell the user: "I've drafted a reply to [sender] - check your Gmail drafts to review and send."
+
+   **Tier 2 (Scripts):**
    ```bash
    npx tsx scripts/support/gmail.ts reply <threadId> <messageId> "reply text"
    ```
+
 2. Archive the thread:
+
+   **Tier 1 (MCP):** Use unlabel_thread to remove the INBOX label from the thread.
+
+   **Tier 2 (Scripts):**
    ```bash
    npx tsx scripts/support/gmail.ts archive <messageId>
    ```
+
 3. Log to pattern memory so future runs can spot recurrences:
+   (Tier 2 only. If running Tier 1 without scripts installed, skip this step and summarize categories at the end of the run instead.)
    ```bash
    npx tsx scripts/support/pattern-memory.ts log '{
      "userId": "<uid or empty>",
